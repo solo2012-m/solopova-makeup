@@ -127,6 +127,15 @@ var LOCATIONS=[
  {id:"mobile", sl:"Na lokaciji stranke", en:"At the client's location", ru:"На выезде (адрес клиента)", uk:"На виїзді (адреса клієнта)", addr:"", exclude:[], mobile:true}
 ];
 var WA="38669900769";
+/* Zaprto za rezervacije do vkljucno 6. 12. 2026 — prvi prost dan 7. 12. 2026 */
+var CLOSED_UNTIL="2026-12-07";
+function isClosed(d){ return !!d && d < CLOSED_UNTIL; }
+function closedText(l){
+  if(l==="ru") return "Записи закрыты до 6 декабря. Первая свободная дата — 7 декабря 2026.";
+  if(l==="en") return "Bookings are closed until 6 Dec. The first available date is 7 Dec 2026.";
+  if(l==="uk") return "Записи закриті до 6 грудня. Перша вільна дата — 7 грудня 2026.";
+  return "Rezervacije so do 6. 12. zaprte. Prvi prost termin je 7. 12. 2026.";
+}
 /* Na kavču/ležalniku: laminacija trepalnic — samo pon, sre, pet, sob, ned. */
 var COUCH_DAYS=[1,3,5,6,0];
 var COUCH_SERVICES={lash:1};
@@ -244,6 +253,7 @@ function buildMessage(){
   var email=(document.getElementById("bemail")||{}).value ? document.getElementById("bemail").value.trim() : "";
   var note=document.getElementById("bnote").value.trim();
   var d=document.getElementById("bdate").value, tm=document.getElementById("btime").value;
+  if(isClosed(d)){ alert(closedText(l)); return null; }
   if(d && !dayAllows(d,sel)){ alert(couchNoDayShort(l)); return null; }
   var noFree=(l==="ru"?"На эту дату свободных мест нет. Выберите другую дату.":(l==="en"?"No free slots on this date. Please choose another date.":"Na ta dan ni prostih terminov. Izberite drug datum."));
   if(d && (!tm || tm===noFree)){ alert(noFree); return null; }
@@ -405,7 +415,7 @@ function findNextFree(d, dur, l, sel, prefix){
     i++; if(i>21) return;
     var dt=new Date(base.getTime()+i*86400000);
     var ds=dt.toISOString().slice(0,10);
-    if(sel && !dayAllows(ds,sel)){ step(); return; }
+    if(isClosed(ds) || (sel && !dayAllows(ds,sel))){ step(); return; }
     var svc=allSlugs(sel);
     fetch(CALAPI+"?date="+ds+"&dur="+dur+"&service="+encodeURIComponent(svc)+"&t="+Date.now(),{cache:"no-store"})
       .then(function(r){ return r.json(); })
@@ -435,6 +445,12 @@ function refreshTimes(){
   FREE_SEQ++;
   tm.classList.remove("empty");
   setHint("");
+  if(isClosed(d)){
+    setHint(closedText(l));
+    tm.classList.add("empty");
+    tm.appendChild(new Option("—",""));
+    return;
+  }
   var couch=hasCouch(sel), moved="";
   if(d && couch && !dayAllows(d,sel)){
     var nd=couchNextDay(d);
@@ -483,7 +499,7 @@ function refreshTimes(){
 }
 document.addEventListener("DOMContentLoaded", function(){
   var tm=document.getElementById("btime"); ["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00"].forEach(function(o){ var e=document.createElement("option"); e.value=o; e.textContent=o; tm.appendChild(e); });
-  document.getElementById("bdate").min=ljNow().date;
+  var _t=ljNow().date; document.getElementById("bdate").min=(CLOSED_UNTIL>_t?CLOSED_UNTIL:_t);
   syncDateView();
   renderLocs();
   syncAddr();
