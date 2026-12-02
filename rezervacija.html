@@ -377,6 +377,10 @@ function calTimes(d, dur, svc){
   return undefined;
 }
 function allSlugs(list){ list=list||selected(); return list.map(function(x){ return x.slug; }).filter(Boolean).join(","); }
+/* Makijaza (vse vrste) se lahko zacne ze ob 5.00 zjutraj. */
+var MAKEUP_IDS={porocno:1,makeupzasebe:1,poskusno:1,dnevno:1,vecerno:1,lifting:1,art:1};
+function hasMakeup(list){ list=list||selected(); return list.some(function(s){ return !!MAKEUP_IDS[s.id]; }); }
+function slotSlugs(list){ list=list||selected(); var v=allSlugs(list); if(hasMakeup(list) && v.indexOf("porocno-licenje")<0) v+=(v?",":"")+"porocno-licenje"; return v; }
 function bindingService(){ var sel=selected(); if(!sel.length) return null; var best=sel[0]; sel.forEach(function(s){ if((s.dur||0)>(best.dur||0)) best=s; }); return best; }
 function ljNow(){
   try{
@@ -416,7 +420,7 @@ function findNextFree(d, dur, l, sel, prefix){
     var dt=new Date(base.getTime()+i*86400000);
     var ds=dt.toISOString().slice(0,10);
     if(isClosed(ds) || (sel && !dayAllows(ds,sel))){ step(); return; }
-    var svc=allSlugs(sel);
+    var svc=slotSlugs(sel);
     fetch(CALAPI+"?date="+ds+"&dur="+dur+"&service="+encodeURIComponent(svc)+"&t="+Date.now(),{cache:"no-store"})
       .then(function(r){ return r.json(); })
       .then(function(j){
@@ -475,9 +479,9 @@ function refreshTimes(){
     findNextFree(d, dur, l, sel, couchNoDayShort(l)+" "+nearestLabel(l));
     return;
   }
-  var slots=calTimes(d,dur,allSlugs(sel));
+  var slots=calTimes(d,dur,slotSlugs(sel));
   var bridal=sel.some(function(x){ return x.id==="porocno"; });
-  var minStart=bridal?300:((d==="2026-11-12")?720:((d>="2026-11-14")?600:540));
+  var minStart=(bridal||hasMakeup(sel))?300:((d==="2026-11-12")?720:((d>="2026-11-14")?600:540));
   if(slots) slots=slots.filter(function(x){ return hmToMin(x)>=minStart; });
   var now=ljNow();
   if(slots && slots.length && d===now.date){
