@@ -118,6 +118,7 @@ var SERVICES = [
  {id:"browbar",dur:30,slug:"barvanje-obrvi", sl:"Barvanje obrvi", en:"Brow tinting", ru:"Окрашивание бровей", uk:"Фарбування брів", price:"15 €", img:"assets/img/obrvi-booking3.jpg"},
  {id:"browkor",dur:30,slug:"korekcija-obrvi", sl:"Korekcija obrvi", en:"Brow shaping", ru:"Коррекция бровей", uk:"Корекція брів", price:"10 €", img:"assets/img/obrvi-kor3.jpg"},
  {id:"stajling",dur:60,slug:"stajling-las", sl:"Stajling las za posebne priložnosti", en:"Hairstyling for special occasions", ru:"Причёска для особых случаев", uk:"Укладка волосся для особливих подій", price:"od 45 €", priceI18n:{sl:"od 45 €",en:"from 45 €",ru:"от 45 €",uk:"від 45 €"}, img:"assets/img/frizure-booking.jpg"},
+ {id:"porocnapriceska",dur:90,durFrom:true,slug:"porocna-priceska", sl:"Poročna pričeska", en:"Bridal hairstyle", ru:"Свадебная причёска", uk:"Весільна зачіска", price:"od 70 €", priceI18n:{sl:"od 70 €",en:"from 70 €",ru:"от 70 €",uk:"від 70 €"}, img:"assets/img/frizure-booking.jpg"},
  {id:"odstranitev",dur:60,durFrom:true,slug:"odstranitev-podaljskov", sl:"Odstranitev lasnih podaljškov", en:"Hair extension removal", ru:"Снятие наращивания волос", uk:"Зняття нарощування волосся", price:"od 50 €", priceI18n:{sl:"od 50 €",en:"from 50 €",ru:"от 50 €",uk:"від 50 €"}, img:"assets/img/odstranitev-podaljskov.jpg"},
  {id:"kapsulacija",dur:120,durFrom:true,slug:"podaljsevanje-las", sl:"Kapsulacija (evro-kapsule)", en:"Capsulation (euro capsules)", ru:"Капсуляция (евро-капсулы)", uk:"Капсуляція (євро-капсули)", price:"1 € / kapsula", perUnit:true, priceI18n:{sl:"1 € / kapsula",en:"1 € / capsule",ru:"1 € / капсула",uk:"1 € / капсула"}, img:"assets/img/podaljsevanje-kapsule.jpg"},
  {id:"podaljsevanje",dur:120,durFrom:true,slug:"podaljsevanje-las", sl:"Podaljševanje las (novo)", en:"Hair extensions (new)", ru:"Наращивание волос (новинка)", uk:"Нарощування волосся (новинка)", price:"od 100 €", priceI18n:{sl:"od 100 €",en:"from 100 €",ru:"от 100 €",uk:"від 100 €"}, img:"assets/img/podaljsevanje-1.jpg"}
@@ -380,9 +381,11 @@ function calTimes(d, dur, svc){
 }
 function allSlugs(list){ list=list||selected(); return list.map(function(x){ return x.slug; }).filter(Boolean).join(","); }
 /* Makijaza (vse vrste) se lahko zacne ze ob 5.00 zjutraj. */
-var EARLY_MAKEUP_IDS={porocno:1,dnevno:1,poskusno:1,makeupzasebe:1};
-function hasEarlyMakeup(list){ list=list||selected(); return list.some(function(s){ return !!EARLY_MAKEUP_IDS[s.id]; }); }
-function slotSlugs(list){ list=list||selected(); var v=allSlugs(list); if(hasEarlyMakeup(list) && v.indexOf("porocno-licenje")<0) v+=(v?",":"")+"porocno-licenje"; return v; }
+var MAKEUP_IDS={porocno:1,makeupzasebe:1,poskusno:1,dnevno:1,vecerno:1,lifting:1,art:1};
+var BRIDAL_IDS={porocno:1,porocnapriceska:1};
+function hasMakeup(list){ list=list||selected(); return list.some(function(s){ return !!MAKEUP_IDS[s.id]; }); }
+function isBridalSel(list){ list=list||selected(); return list.some(function(s){ return !!BRIDAL_IDS[s.id]; }); }
+function slotSlugs(list){ list=list||selected(); var v=allSlugs(list); if((hasMakeup(list)||isBridalSel(list)) && v.indexOf("porocno-licenje")<0) v+=(v?",":"")+"porocno-licenje"; return v; }
 function bindingService(){ var sel=selected(); if(!sel.length) return null; var best=sel[0]; sel.forEach(function(s){ if((s.dur||0)>(best.dur||0)) best=s; }); return best; }
 function ljNow(){
   try{
@@ -398,7 +401,7 @@ function hmToMin(x){ var p=x.split(":"); return parseInt(p[0],10)*60+parseInt(p[
 /* Zgodnji termin: vsak zacеtek pred 7.00 se doplaca 20 EUR. */
 var EARLY_FROM=420, EARLY_FEE=20;
 function earlyLabel(l){ if(l==="ru") return "Ранний выезд (до 7:00)"; if(l==="en") return "Early start (before 7:00)"; if(l==="uk") return "Ранній виїзд (до 7:00)"; return "Zgodnji termin (pred 7.00)"; }
-function earlyFee(sel,time){ sel=sel||selected(); if(time===undefined||time===null) time=((document.getElementById("btime")||{}).value)||""; if(!time || hmToMin(time)>=EARLY_FROM) return 0; return hasEarlyMakeup(sel)?EARLY_FEE:0; }
+function earlyFee(sel,time){ sel=sel||selected(); if(time===undefined||time===null) time=((document.getElementById("btime")||{}).value)||""; if(!time || hmToMin(time)>=EARLY_FROM) return 0; return isBridalSel(sel)?EARLY_FEE:0; }
 function fmtDate(v){
   if(!v) return "";
   var p=v.split("-"); if(p.length!==3) return v;
@@ -487,7 +490,7 @@ function refreshTimes(){
   }
   var slots=calTimes(d,dur,slotSlugs(sel));
   var bridal=sel.some(function(x){ return x.id==="porocno"; });
-  var minStart=(bridal||hasEarlyMakeup(sel))?300:((d==="2026-11-12")?720:((d>="2026-11-14")?600:540));
+  var minStart=isBridalSel(sel)?300:(hasMakeup(sel)?480:((d==="2026-11-12")?720:((d>="2026-11-14")?600:540)));
   if(slots) slots=slots.filter(function(x){ return hmToMin(x)>=minStart; });
   var now=ljNow();
   if(slots && slots.length && d===now.date){
