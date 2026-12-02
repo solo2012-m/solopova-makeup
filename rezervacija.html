@@ -238,9 +238,9 @@ function update(){
     c.classList.toggle("on", !!c.querySelector("input").checked);
   });
   if(!sel.length){ el.classList.remove("on"); el.textContent=""; return; }
-  var ti=totalInfo(sel), t=T();
+  var ti=totalInfo(sel), t=T(), fee=earlyFee(sel);
   el.classList.add("on");
-  el.textContent = t.total+": " + (ti.from ? t.from+" " : "") + ti.sum + " €";
+  el.textContent = t.total+": " + (ti.from ? t.from+" " : "") + (ti.sum+fee) + " €" + (fee ? " \u00b7 " + earlyLabel(curLang()) + " +" + fee + " \u20ac" : "");
 }
 function buildMessage(){
   var sel=selected(), t=T(), l=curLang(), L=curLoc();
@@ -262,7 +262,9 @@ function buildMessage(){
   sel.forEach(function(s){ msg+="\n• "+s[l]+" ("+priceText(s)+")"; });
   var locText=(L[l]||L.sl)+(L.mobile ? " — "+addr : ", "+L.addr);
   msg+="\n"+t.loc+": "+locText;
-  msg+="\n"+t.total+": "+(ti.from? t.from+" ":"")+ti.sum+" €";
+  var fee=earlyFee(sel, tm);
+  msg+="\n"+t.total+": "+(ti.from? t.from+" ":"")+(ti.sum+fee)+" €";
+  if(fee) msg+="\n"+earlyLabel(l)+": +"+fee+" €";
   if(d) msg+="\n"+t.dt+": "+d;
   if(tm) msg+="\n"+t.tm+": "+tm;
   if(name) msg+="\n"+t.nm+": "+name;
@@ -378,9 +380,9 @@ function calTimes(d, dur, svc){
 }
 function allSlugs(list){ list=list||selected(); return list.map(function(x){ return x.slug; }).filter(Boolean).join(","); }
 /* Makijaza (vse vrste) se lahko zacne ze ob 5.00 zjutraj. */
-var MAKEUP_IDS={porocno:1,makeupzasebe:1,poskusno:1,dnevno:1,vecerno:1,lifting:1,art:1};
-function hasMakeup(list){ list=list||selected(); return list.some(function(s){ return !!MAKEUP_IDS[s.id]; }); }
-function slotSlugs(list){ list=list||selected(); var v=allSlugs(list); if(hasMakeup(list) && v.indexOf("porocno-licenje")<0) v+=(v?",":"")+"porocno-licenje"; return v; }
+var EARLY_MAKEUP_IDS={porocno:1,dnevno:1,poskusno:1,makeupzasebe:1};
+function hasEarlyMakeup(list){ list=list||selected(); return list.some(function(s){ return !!EARLY_MAKEUP_IDS[s.id]; }); }
+function slotSlugs(list){ list=list||selected(); var v=allSlugs(list); if(hasEarlyMakeup(list) && v.indexOf("porocno-licenje")<0) v+=(v?",":"")+"porocno-licenje"; return v; }
 function bindingService(){ var sel=selected(); if(!sel.length) return null; var best=sel[0]; sel.forEach(function(s){ if((s.dur||0)>(best.dur||0)) best=s; }); return best; }
 function ljNow(){
   try{
@@ -393,6 +395,10 @@ function ljNow(){
   }
 }
 function hmToMin(x){ var p=x.split(":"); return parseInt(p[0],10)*60+parseInt(p[1],10); }
+/* Zgodnji termin: vsak zacеtek pred 7.00 se doplaca 20 EUR. */
+var EARLY_FROM=420, EARLY_FEE=20;
+function earlyLabel(l){ if(l==="ru") return "Ранний выезд (до 7:00)"; if(l==="en") return "Early start (before 7:00)"; if(l==="uk") return "Ранній виїзд (до 7:00)"; return "Zgodnji termin (pred 7.00)"; }
+function earlyFee(sel,time){ sel=sel||selected(); if(time===undefined||time===null) time=((document.getElementById("btime")||{}).value)||""; if(!time || hmToMin(time)>=EARLY_FROM) return 0; return hasEarlyMakeup(sel)?EARLY_FEE:0; }
 function fmtDate(v){
   if(!v) return "";
   var p=v.split("-"); if(p.length!==3) return v;
@@ -481,7 +487,7 @@ function refreshTimes(){
   }
   var slots=calTimes(d,dur,slotSlugs(sel));
   var bridal=sel.some(function(x){ return x.id==="porocno"; });
-  var minStart=(bridal||hasMakeup(sel))?300:((d==="2026-11-12")?720:((d>="2026-11-14")?600:540));
+  var minStart=(bridal||hasEarlyMakeup(sel))?300:((d==="2026-11-12")?720:((d>="2026-11-14")?600:540));
   if(slots) slots=slots.filter(function(x){ return hmToMin(x)>=minStart; });
   var now=ljNow();
   if(slots && slots.length && d===now.date){
@@ -515,6 +521,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   refreshTimes();
   document.getElementById("bdate").addEventListener("change", function(){ LIVE={}; LIVE_PENDING={}; syncDateView(); renderServices(); refreshTimes(); });
+  var _bt=document.getElementById("btime"); if(_bt) _bt.addEventListener("change", function(){ update(); });
   var dw=document.querySelector(".datewrap");
   if(dw) dw.addEventListener("click", function(e){
     var d=document.getElementById("bdate");
