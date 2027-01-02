@@ -321,6 +321,7 @@ function send(){
   var old=b.textContent; b.disabled=true; b.textContent="\u2026";
   apiSend(msg, function(ok){
     b.disabled=false; b.textContent=old;
+    if(ok && window.SPAnalytics) window.SPAnalytics.generateLead();
     showSent(ok ? "" : "Ni potrditve \u2013 pi\u0161i na WhatsApp");
     showModal(ok, msg);
   });
@@ -491,6 +492,6 @@ document.addEventListener("DOMContentLoaded", function(){
   document.querySelectorAll(".lang button").forEach(function(b){ b.addEventListener("click", function(){ setTimeout(function(){ renderLocs(); renderServices(); refreshTimes(); },0); }); });
 });
 </script>
-<script src="assets/consent.js?v=20270102a"></script>
+<script src="assets/consent.js?v=20270102b"></script>
 </body>
 </html>

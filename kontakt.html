@@ -105,6 +105,7 @@
       .then(function(r){ return r.json().catch(function(){ return {}; }); })
       .then(function(d){
         if(d && d.ok){
+          if(window.SPAnalytics) window.SPAnalytics.generateLead();
           form.reset();
           setStatus("Sporočilo poslano. Hvala!", false);
         } else {
@@ -138,6 +139,6 @@
   }
 })();
 </script>
-<script src="assets/consent.js?v=20270102a"></script>
+<script src="assets/consent.js?v=20270102b"></script>
 </body>
 </html>
